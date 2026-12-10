@@ -13,7 +13,7 @@ Pipeline:
         → Module 9: build_report()           (assemble final report)
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -43,10 +43,13 @@ class SummarySchema(BaseModel):
     total_rows: int
     violations: int
     compliance_rate: float
+    ground_truth: Optional[Dict[str, Any]] = None
+    all_flagged_records: Optional[int] = None
 
 class ExecutionOutputSchema(BaseModel):
     summary: SummarySchema
     rule_results: List[RuleResult]
+    policy_type: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -67,7 +70,8 @@ async def generate_report(execution_output: ExecutionOutputSchema):
         raw = execution_output.model_dump()
 
         # Module 7 — enrich raw violations
-        enriched = run_violation_engine(raw)
+        p_type = raw.get('policy_type')
+        enriched = run_violation_engine(raw, policy_type=p_type)
 
         # Module 8 — attach explanations
         enriched = attach_explanations(enriched)

@@ -18,7 +18,7 @@ class DatasetSchema(BaseModel):
     """
     Represents the structural metadata of a parsed dataset necessary for column mapping.
     """
-    dataset_id: str = Field(..., description="Unique identifier associated with the uploaded dataset")
+    dataset_id: Optional[str] = Field("default", description="Unique identifier associated with the uploaded dataset")
     columns: List[str] = Field(..., description="Complete list of literal column names scraped from the dataset")
 
 class RuleFieldSchema(BaseModel):
@@ -44,7 +44,7 @@ class TopCandidate(BaseModel):
     score: float
 
 class DebugInfo(BaseModel):
-    strategy_used: str = Field(..., description="The final matching layer reached: exact | normalized | semantic | none")
+    strategy_used: str = Field(..., description="The final matching layer reached: exact | normalized | ml | semantic | none")
     threshold: float = Field(..., description="The semantic confidence floor used for this request")
     top_candidates: List[TopCandidate] = Field(..., description="Ranked list of prospective column matches")
     rejected_reason: Optional[str] = Field(None, description="Detailed explanation if no match was established (e.g., below_threshold)")
@@ -57,7 +57,7 @@ class MappedColumnResponse(BaseModel):
     rule_field: str = Field(..., description="The original abstract compliance field required")
     mapped_column: Optional[str] = Field(None, description="The strictly matched column name bound to the dataset, or None if no match")
     confidence: float = Field(..., description="Probability confidence interval (0.0 through 1.0) confirming exact match validity", ge=0.0, le=1.0)
-    match_type: str = Field(..., description="Type of match: exact | normalized | semantic | none")
+    match_type: str = Field(..., description="Type of match: exact | normalized | ml | semantic | none")
     debug: Optional[DebugInfo] = Field(None, description="Detailed debugging metrics injected only if requested")
 
 # Note: Operations returning the final output should use `List[MappedColumnResponse]` 

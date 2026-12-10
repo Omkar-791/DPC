@@ -16,13 +16,20 @@ from app.ai.embedding_service import get_embedding, get_batch_embeddings
 
 logger = logging.getLogger(__name__)
 
-# ── OpenAI client ─────────────────────────────────────────────────────────────
+# ── Groq client ───────────────────────────────────────────────────────────────
 _client = None
 
-def _get_client() -> Groq:
+def _get_client() -> Optional[Groq]:
     global _client
+    api_key = getattr(settings, "GROQ_API_KEY", None)
+    if not api_key:
+        return None
     if _client is None:
-        _client = Groq(api_key=settings.GROQ_API_KEY)
+        try:
+            _client = Groq(api_key=api_key)
+        except Exception as e:
+            logger.warning(f"Failed to initialize Groq client: {e}")
+            return None
     return _client
 
 
@@ -62,7 +69,11 @@ def store_clauses(clauses: List[str], policy_id: Optional[str] = None) -> None:
     """
     global _clauses, _clause_embeddings
     _clauses = clauses
-    _clause_embeddings = get_batch_embeddings(clauses) if clauses else []
+    try:
+        _clause_embeddings = get_batch_embeddings(clauses) if clauses else []
+    except Exception as e:
+        logger.warning(f"RAG clause embedding skipped (optional): {e}")
+        _clause_embeddings = []
     logger.info(f"RAG store updated with {len(_clauses)} clauses")
 
     if policy_id and _clause_embeddings:
@@ -414,13 +425,17 @@ def generate_advisor_response(
     df: Optional[pd.DataFrame] = None,
     policy_id: Optional[str] = None,
 ) -> dict:
+    client = _get_client()
+    if client is None:
+        return _build_fallback(context, query, intent, policy_id)
+
     if df is None:
         df = get_current_df()
     dataset_context = build_dataset_context(df) if df is not None else ""
 
     try:
         prompt = _build_prompt(context, query, intent, dataset_context)
-        response = _get_client().chat.completions.create(
+        response = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
             messages=[
                 {"role": "system", "content": "You are a compliance AI advisor."},

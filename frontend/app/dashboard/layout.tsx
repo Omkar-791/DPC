@@ -38,7 +38,7 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
   const { policyState, datasetState, mappingState } = useDashboard();
 
   React.useEffect(() => {
-    if (pathname === "/dashboard") return;
+    if (["/dashboard", "/dashboard/chat", "/dashboard/policy-simulation", "/dashboard/insights"].includes(pathname)) return;
     const hasPolicy = policyState.clauses.length > 0;
     if (!hasPolicy && pathname !== "/dashboard/policy-upload") {
       router.replace("/dashboard/policy-upload");
@@ -218,7 +218,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
                 <div>
                   <p className="text-sm font-semibold text-red-400">Critical System Failure</p>
-                  <p className="text-xs text-red-400/70 mt-0.5">{currentError}</p>
+                  <p className="text-xs text-red-400/70 mt-0.5">{typeof currentError === 'string' ? currentError : JSON.stringify(currentError)}</p>
                 </div>
               </div>
               <button

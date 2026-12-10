@@ -2,11 +2,11 @@
 
 import React, { useState } from "react";
 import { useDashboard } from "@/lib/context/dashboard-context";
-import { FileText, Upload, ChevronRight, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { FileText, Upload, ChevronRight, CheckCircle2, AlertCircle, Loader2, Zap } from "lucide-react";
 import Link from "next/link";
 
 export default function PolicyUploadPage() {
-  const { policyState, handlePolicyChange, handleExtractPolicy } = useDashboard();
+  const { policyState, handlePolicyChange, handleExtractPolicy, loadDemoData } = useDashboard();
   const { file: policyFile, clauses, loading: loadingPolicy, error: policyError } = policyState;
   const [showAllClauses, setShowAllClauses] = useState(false);
   const visibleClauses = showAllClauses ? clauses : clauses.slice(0, 10);
@@ -43,13 +43,19 @@ export default function PolicyUploadPage() {
             <input type="file" accept=".pdf" className="hidden" onChange={handlePolicyChange} />
           </label>
 
-          {policyFile && (
+          {policyFile ? (
             <div className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-lg animate-in fade-in duration-300">
               <FileText className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-xs font-medium text-indigo-300 truncate max-w-[200px]">{policyFile.name}</span>
               <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             </div>
-          )}
+          ) : policyState.fileName ? (
+            <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/20 rounded-lg animate-in fade-in duration-300">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="text-xs font-medium text-amber-300 truncate max-w-[200px]">{policyState.fileName}</span>
+              <span className="text-[10px] text-amber-400 font-semibold">(Re-upload required)</span>
+            </div>
+          ) : null}
 
           <button
             onClick={handleExtractPolicy}
@@ -62,6 +68,17 @@ export default function PolicyUploadPage() {
               <><ChevronRight className="w-4 h-4" /> Extract Clauses</>
             )}
           </button>
+
+          <div className="w-full max-w-xs pt-1 border-t border-white/5">
+            <button
+              onClick={loadDemoData}
+              type="button"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-indigo-400 hover:text-indigo-300 text-xs font-medium rounded-lg border border-white/10 transition-all hover:scale-[1.01]"
+            >
+              <Zap className="w-3.5 h-3.5 text-yellow-300" />
+              Load Demo Artifact (e4a3aec1-9576-4ae2-ae55-82910a4f6cbd.pdf)
+            </button>
+          </div>
 
           {policyError && (
             <div className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg">

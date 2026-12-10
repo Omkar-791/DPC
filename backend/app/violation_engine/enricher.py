@@ -3,20 +3,10 @@ violation_engine/enricher.py
 -----------------------------
 Transforms raw violation dicts (from execution engine) into
 fully enriched EnrichedViolation objects.
-
-Input (per rule_result):
-    {
-        "rule": "amount > 10000",
-        "mapped_column": "txn_value",
-        "violations": [{"row_index": 5, "value": 500}]
-    }
-
-Output (per violation):
-    EnrichedViolation(...)
 """
 
 import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from app.rule_engine.rule_parser import parse_rule
 from app.violation_engine.models import EnrichedViolation
@@ -33,13 +23,19 @@ def _build_message(value: Any, operator: str, threshold: Any) -> str:
     return f"Value {value} does not satisfy {operator} {threshold}"
 
 
-def enrich_violations(rule_results: List[Dict[str, Any]]) -> List[EnrichedViolation]:
+def enrich_violations(
+    rule_results: List[Dict[str, Any]],
+    policy_type: Optional[str] = None,
+    rule_clause_map: Optional[Dict[str, str]] = None,
+) -> List[EnrichedViolation]:
     """
     Iterates over all rule results from the execution engine and
     enriches each raw violation into a structured EnrichedViolation.
 
     Args:
-        rule_results: The 'rule_results' list from run_compliance_check() output.
+        rule_results:    The 'rule_results' list from run_compliance_check() output.
+        policy_type:     Optional policy domain identifier (e.g., "aml").
+        rule_clause_map: Optional mapping of rule expression strings to original policy clauses.
 
     Returns:
         List of EnrichedViolation objects.
@@ -54,6 +50,8 @@ def enrich_violations(rule_results: List[Dict[str, Any]]) -> List[EnrichedViolat
         rule_str    = rule_result.get("rule", "")
         column      = rule_result.get("mapped_column", "")
         raw_violations = rule_result.get("violations", [])
+        is_gt = rule_result.get("is_ground_truth", False) or rule_str.strip().startswith("is_laundering")
+        policy_clause = rule_result.get("source_clause") or (rule_clause_map.get(rule_str) if rule_clause_map else None)
 
         if not raw_violations:
             continue
@@ -63,6 +61,8 @@ def enrich_violations(rule_results: List[Dict[str, Any]]) -> List[EnrichedViolat
             parsed = parse_rule(rule_str)
             operator  = parsed.get("operator", "")
             threshold = parsed.get("value")
+            if parsed.get("is_ground_truth"):
+                is_gt = True
         except ValueError:
             operator  = ""
             threshold = None
@@ -72,14 +72,16 @@ def enrich_violations(rule_results: List[Dict[str, Any]]) -> List[EnrichedViolat
             value     = raw.get("value")
 
             enriched.append(EnrichedViolation(
-                violation_id = str(uuid.uuid4()),
-                rule         = rule_str,
-                row_index    = row_index,
-                column       = column,
-                value        = value,
-                expected     = _build_expected(operator, threshold),
-                message      = _build_message(value, operator, threshold),
-                severity     = calculate_severity(value, operator, threshold),
+                violation_id    = str(uuid.uuid4()),
+                rule            = rule_str,
+                row_index       = row_index,
+                column          = column,
+                value           = value,
+                expected        = _build_expected(operator, threshold),
+                message         = _build_message(value, operator, threshold),
+                severity        = calculate_severity(value, operator, threshold, rule_str=rule_str, policy_type=policy_type),
+                is_ground_truth = is_gt,
+                policy_clause   = policy_clause,
             ))
 
     return enriched

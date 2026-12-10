@@ -101,7 +101,10 @@ dist
 # DynamoDB Local files
 .dynamodb/
 
-# OS metadata
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
 .DS_Store
 Thumbs.db
 
@@ -126,6 +129,7 @@ sdist/
 develop-eggs/
 .installed.cfg
 lib/
+!frontend/lib/
 lib64/
 *.egg-info/
 .egg-info/
@@ -227,3 +231,20 @@ venv.bak/
 .idea/
 *.swp
 *.swo
+
+# Additional security protection
+.env.*
+!.env*.example
+
+# Local uploaded documents and datasets
+uploads/
+
+# Temporary development files
+scratch/
+
+# Windows shortcuts
+*.lnk
+
+# Local databases and backups
+*.bak
+*.backup

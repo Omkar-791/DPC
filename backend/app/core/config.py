@@ -33,11 +33,22 @@ class Settings(BaseSettings):
         "extra":             "ignore",
     }
 
+def normalize_database_url(url: str | None) -> str | None:
+    """
+    Decodes URL-encoded characters and normalizes legacy postgres:// scheme to postgresql://.
+    Preserves existing postgresql:// and other schemes unchanged.
+    """
+    if not url:
+        return url
+    decoded = unquote(url)
+    if decoded.startswith("postgres://"):
+        return decoded.replace("postgres://", "postgresql://", 1)
+    return decoded
+
 settings = Settings()
 
-# Decode URL-encoded characters in DATABASE_URL (e.g. %25 → %)
 if settings.DATABASE_URL:
-    settings.DATABASE_URL = unquote(settings.DATABASE_URL)
+    settings.DATABASE_URL = normalize_database_url(settings.DATABASE_URL)
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 os.makedirs(settings.RAG_INDEX_DIR, exist_ok=True)

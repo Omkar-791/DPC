@@ -54,7 +54,8 @@ export default function PolicySimulationPage() {
   React.useEffect(() => {
     const fetchContext = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/v1/session/context");
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+        const res = await fetch(`${apiUrl}/session/context`);
         if (res.ok) {
           const data = await res.json();
           setSessionContext(data);

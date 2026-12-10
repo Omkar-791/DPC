@@ -2,12 +2,18 @@
 
 import React from "react";
 import { useDashboard } from "@/lib/context/dashboard-context";
-import { FileSpreadsheet, Upload, CheckCircle2, AlertCircle, Database, ChevronRight, Loader2 } from "lucide-react";
+import { FileSpreadsheet, Upload, CheckCircle2, AlertCircle, Database, ChevronRight, Loader2, Zap } from "lucide-react";
 import Link from "next/link";
 
 export default function DatasetUploadPage() {
-  const { datasetState, handleDatasetChange } = useDashboard();
+  const { datasetState, handleDatasetChange, loadDemoData } = useDashboard();
   const { file: datasetFile, columns: datasetColumns, rows: datasetRows, msg: datasetMsg, loading, error } = datasetState;
+
+  const fileSizeKb = datasetFile?.size
+    ? (datasetFile.size / 1024).toFixed(1)
+    : datasetRows.length > 0
+    ? (JSON.stringify(datasetRows).length / 1024).toFixed(1)
+    : "0.0";
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -31,6 +37,16 @@ export default function DatasetUploadPage() {
           </span>
           <input type="file" accept=".csv" className="hidden" onChange={handleDatasetChange} />
         </label>
+
+        <button
+          type="button"
+          onClick={loadDemoData}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 text-xs font-semibold rounded-lg border border-white/10 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
+        >
+          <Zap className="w-3.5 h-3.5 text-yellow-300" />
+          Load Demo Dataset
+        </button>
 
         <Link
           href="/dashboard/schema-mapping"
@@ -79,6 +95,16 @@ export default function DatasetUploadPage() {
           </div>
           <p className="text-sm font-medium text-gray-400">No dataset uploaded</p>
           <p className="text-xs text-gray-600 mt-1">Supports CSV, XLSX, and SQL exports</p>
+          <div className="mt-4">
+            <button
+              onClick={loadDemoData}
+              type="button"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 text-xs font-medium rounded-lg border border-white/10 transition-all hover:scale-[1.01]"
+            >
+              <Zap className="w-3.5 h-3.5 text-yellow-300" />
+              Load Demo Dataset (demo_transactions.csv)
+            </button>
+          </div>
         </div>
       )}
 
@@ -129,7 +155,7 @@ export default function DatasetUploadPage() {
               </div>
               <div>
                 <p className="text-[10px] text-gray-600 uppercase tracking-widest">File Size</p>
-                <p className="text-sm font-bold text-white">~{((datasetFile?.size || 0) / 1024).toFixed(1)} KB</p>
+                <p className="text-sm font-bold text-white">~{fileSizeKb} KB</p>
               </div>
             </div>
             <Link

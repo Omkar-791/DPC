@@ -21,7 +21,7 @@ def save_rules(db: Session, file_id: str, extracted_rules: list[dict]) -> list[R
             entity        = rule_data.get("entity"),
             field         = rule_data.get("field"),
             operator      = rule_data.get("operator"),
-            value         = rule_data.get("value"),
+            value         = str(rule_data.get("value")) if rule_data.get("value") is not None else None,
             action        = rule_data.get("action"),
         )
         db.add(rule)

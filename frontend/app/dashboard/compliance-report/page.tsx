@@ -2,39 +2,55 @@
 
 import React from "react";
 import { useDashboard } from "@/lib/context/dashboard-context";
+import { formatDatasetValue } from "@/lib/utils";
 import {
   ShieldCheck, Loader2, Database, AlertCircle,
-  TrendingUp, TrendingDown, BarChart2, CheckCircle2, Zap, ChevronRight, Download
+  TrendingUp, TrendingDown, BarChart2, CheckCircle2, Zap, ChevronRight, Download,
+  HelpCircle
 } from "lucide-react";
 
-const ViolationCard = React.memo(({ v, getSeverityStyle }: { v: any; getSeverityStyle: (s: string) => string }) => (
-  <div className="bg-[#0B0F19] border border-white/5 rounded-xl p-5 hover:border-white/10 transition-all">
-    <div className="flex items-center justify-between mb-4">
-      <span className="text-xs font-mono text-gray-500">Transaction #{v.row_index}</span>
-      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getSeverityStyle(v.severity)}`}>
-        {v.severity} violation
-      </span>
+const ViolationCard = React.memo(({ 
+  v, 
+  getSeverityStyle,
+  fallbackValue
+}: { 
+  v: any; 
+  getSeverityStyle: (s: string) => string;
+  fallbackValue?: any;
+}) => {
+  const displayValue = formatDatasetValue(
+    (v.value !== undefined && v.value !== null) ? v.value : fallbackValue
+  );
+
+  return (
+    <div className="bg-[#0B0F19] border border-white/5 rounded-xl p-5 hover:border-white/10 transition-all">
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-xs font-mono text-gray-500">Transaction #{v.row_index}</span>
+        <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getSeverityStyle(v.severity)}`}>
+          {v.severity} violation
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="bg-white/[0.03] rounded-lg p-3">
+          <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Policy Clause</p>
+          <p className="text-xs text-gray-300 leading-relaxed">{v.rule}</p>
+        </div>
+        <div className="bg-white/[0.03] rounded-lg p-3">
+          <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Extracted Rule</p>
+          <p className="text-xs text-indigo-300 font-mono">{v.column}</p>
+        </div>
+        <div className="bg-white/[0.03] rounded-lg p-3">
+          <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Dataset Value</p>
+          <p className="text-xs text-yellow-300 font-mono">{displayValue}</p>
+        </div>
+        <div className="bg-white/[0.03] rounded-lg p-3">
+          <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">AI Reasoning</p>
+          <p className="text-xs text-gray-400 leading-relaxed italic">"{v.explanation}"</p>
+        </div>
+      </div>
     </div>
-    <div className="grid grid-cols-2 gap-3">
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Policy Clause</p>
-        <p className="text-xs text-gray-300 leading-relaxed">{v.rule}</p>
-      </div>
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Extracted Rule</p>
-        <p className="text-xs text-indigo-300 font-mono">{v.column}</p>
-      </div>
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">Dataset Value</p>
-        <p className="text-xs text-yellow-300 font-mono">{v.value ?? "null"}</p>
-      </div>
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1">AI Reasoning</p>
-        <p className="text-xs text-gray-400 leading-relaxed italic">"{v.explanation}"</p>
-      </div>
-    </div>
-  </div>
-));
+  );
+});
 ViolationCard.displayName = "ViolationCard";
 
 export default function ComplianceReportPage() {
@@ -84,13 +100,24 @@ export default function ComplianceReportPage() {
       doc.setTextColor(0);
       doc.text("Compliance Summary", 14, 50);
 
+      const totalRows = Number(reportData.summary.total_rows ?? 0).toLocaleString();
+      const flaggedRecords = Number(reportData.summary.flagged_records ?? reportData.summary.violations ?? 0).toLocaleString();
+      const totalViolationInstances = Number(
+        reportData.summary.total_violation_instances ??
+        (reportData.violations?.length || (reportData.metrics.high + reportData.metrics.medium + reportData.metrics.low))
+      ).toLocaleString();
+      const complianceRate = `${reportData.summary.compliance_rate}%`;
+
       autoTable(doc, {
         startY: 55,
         head: [["Metric", "Value"]],
         body: [
-          ["Total Rows Processed", reportData.summary.total_rows.toString()],
-          ["Total Violations Found", reportData.summary.violations.toString()],
-          ["Overall Compliance Rate", `${reportData.summary.compliance_rate}%`],
+          ["Total Rows Processed", totalRows],
+          ["Flagged Records", flaggedRecords],
+          ["Total Violation Instances", totalViolationInstances],
+          ["Overall Compliance Rate", complianceRate],
+          ...((reportData.summary.unable_to_assess_records ?? reportData.summary.unable_to_assess) ? [["Unable to Assess Records", Number(reportData.summary.unable_to_assess_records ?? reportData.summary.unable_to_assess).toLocaleString()]] : []),
+          ...((reportData.summary.compliant_records ?? reportData.summary.compliant_rows) ? [["Confirmed Compliant Records", Number(reportData.summary.compliant_records ?? reportData.summary.compliant_rows).toLocaleString()]] : []),
         ],
         theme: "grid",
         headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], fontStyle: "bold" },
@@ -102,9 +129,9 @@ export default function ComplianceReportPage() {
         startY: finalY + 5,
         head: [["Severity", "Incident Count"]],
         body: [
-          ["High", reportData.metrics.high.toString()],
-          ["Medium", reportData.metrics.medium.toString()],
-          ["Low", reportData.metrics.low.toString()],
+          ["High", Number(reportData.metrics.high).toLocaleString()],
+          ["Medium", Number(reportData.metrics.medium).toLocaleString()],
+          ["Low", Number(reportData.metrics.low).toLocaleString()],
         ],
         theme: "grid",
         headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], fontStyle: "bold" },
@@ -117,8 +144,12 @@ export default function ComplianceReportPage() {
         startY: 28,
         head: [["ID", "Field", "Value", "Rule", "Sev", "AI Analysis"]],
         body: reportData.violations.map((v: any) => [
-          `#${v.row_index}`, v.column, v.value?.toString() || "null",
-          v.rule, v.severity.toUpperCase(), v.explanation,
+          `#${v.row_index}`, 
+          v.column, 
+          formatDatasetValue((v.value !== undefined && v.value !== null) ? v.value : datasetState.rows?.[v.row_index]?.[v.column]),
+          v.rule, 
+          v.severity.toUpperCase(), 
+          v.explanation,
         ]),
         styles: { fontSize: 8, cellPadding: 3 },
         columnStyles: { 5: { cellWidth: 60 } },
@@ -180,7 +211,7 @@ export default function ComplianceReportPage() {
       {reportData && (
         <div className="space-y-6 animate-in fade-in duration-500">
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className="bg-[#111827] border border-white/5 border-l-2 border-l-indigo-500 rounded-xl p-5">
               <div className="p-2 bg-indigo-500/10 rounded-lg w-fit mb-3">
                 <Database className="w-4 h-4 text-indigo-400" />
@@ -194,7 +225,27 @@ export default function ComplianceReportPage() {
                 <AlertCircle className="w-4 h-4 text-red-400" />
               </div>
               <p className="text-2xl font-bold text-red-400">{reportData.summary.violations}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Policy Violations Found</p>
+              <p className="text-xs text-gray-500 mt-0.5">Flagged Records</p>
+            </div>
+
+            <div className="bg-[#111827] border border-white/5 border-l-2 border-l-emerald-500 rounded-xl p-5">
+              <div className="p-2 bg-emerald-500/10 rounded-lg w-fit mb-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              </div>
+              <p className="text-2xl font-bold text-emerald-400">
+                {reportData.summary.compliant_rows ?? (reportData.summary.total_rows - reportData.summary.violations)}
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">Compliant Records</p>
+            </div>
+
+            <div className="bg-[#111827] border border-white/5 border-l-2 border-l-amber-500 rounded-xl p-5">
+              <div className="p-2 bg-amber-500/10 rounded-lg w-fit mb-3">
+                <HelpCircle className="w-4 h-4 text-amber-400" />
+              </div>
+              <p className="text-2xl font-bold text-amber-400">
+                {reportData.summary.unable_to_assess ?? 0}
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">Unable to Assess</p>
             </div>
 
             <div className={`bg-[#111827] border border-white/5 border-l-2 rounded-xl p-5
@@ -207,9 +258,39 @@ export default function ComplianceReportPage() {
               <p className={`text-2xl font-bold ${reportData.summary.compliance_rate > 80 ? "text-emerald-400" : "text-yellow-400"}`}>
                 {reportData.summary.compliance_rate}%
               </p>
-              <p className="text-xs text-gray-500 mt-0.5">Overall Compliance Rate</p>
+              <p className="text-xs text-gray-500 mt-0.5">Operational Compliance</p>
             </div>
           </div>
+
+          {/* Ground Truth Oracle Banner */}
+          {reportData.summary.ground_truth && (
+            <div className="bg-[#111827] border border-purple-500/20 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-purple-500/10 rounded-xl border border-purple-500/20">
+                  <ShieldCheck className="w-5 h-5 text-purple-400" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-purple-400">
+                      Rule 7.1 Ground Truth Evaluation Oracle
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/20 text-purple-300">
+                      Evaluation-Only
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Total Laundering Records: <strong className="text-white font-mono">{reportData.summary.ground_truth.total_laundering_records}</strong> (15.0%) | 
+                    Caught by Policy: <strong className="text-emerald-400 font-mono">{reportData.summary.ground_truth.laundering_caught_by_policy}</strong> | 
+                    Evaded Policy: <strong className="text-yellow-400 font-mono">{reportData.summary.ground_truth.laundering_evaded_policy}</strong> | 
+                    Clean Flagged: <strong className="text-cyan-400 font-mono">{reportData.summary.ground_truth.clean_records_flagged}</strong>
+                  </p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-xs font-mono text-gray-400">Isolated from Operational Compliance ({reportData.summary.compliance_rate}%)</span>
+              </div>
+            </div>
+          )}
 
           {/* Charts row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -283,7 +364,12 @@ export default function ComplianceReportPage() {
 
             <div className="p-4 space-y-3 max-h-[600px] overflow-y-auto">
               {reportData.violations.map((v: any) => (
-                <ViolationCard key={v.violation_id} v={v} getSeverityStyle={getSeverityStyle} />
+                <ViolationCard 
+                  key={v.violation_id} 
+                  v={v} 
+                  getSeverityStyle={getSeverityStyle} 
+                  fallbackValue={datasetState.rows?.[v.row_index]?.[v.column]}
+                />
               ))}
             </div>
 

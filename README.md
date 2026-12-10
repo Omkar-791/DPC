@@ -24,8 +24,7 @@ Follow these steps to get the environment up and running properly.
 cd backend
 # Create and activate virtual environment
 python -m venv venv
-# Activate on macOS/Linux:
-source venv/bin/activate
+
 # Activate on Windows (CMD):
 venv\Scripts\activate
 # Activate on Windows (PowerShell):

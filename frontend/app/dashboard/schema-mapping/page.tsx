@@ -5,6 +5,36 @@ import { useDashboard } from "@/lib/context/dashboard-context";
 import { Layers, Database, Search, Loader2, ChevronRight, CheckCircle2, AlertCircle, Zap } from "lucide-react";
 import Link from "next/link";
 
+const getTierBadge = (matchType?: string) => {
+  switch (matchType?.toLowerCase()) {
+    case "exact":
+      return {
+        label: "Tier 1: Exact",
+        style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+      };
+    case "normalized":
+      return {
+        label: "Tier 2: Normalized",
+        style: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
+      };
+    case "ml":
+      return {
+        label: "Tier 3: Supervised ML",
+        style: "bg-purple-500/10 text-purple-300 border-purple-500/20",
+      };
+    case "semantic":
+      return {
+        label: "Tier 4: Semantic",
+        style: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+      };
+    default:
+      return {
+        label: "Tier 5: None",
+        style: "bg-gray-500/10 text-gray-400 border-gray-500/20",
+      };
+  }
+};
+
 export default function SchemaMappingPage() {
   const { ruleFields, datasetState, mappingState, handleRunMapping } = useDashboard();
   const { columns: datasetColumns } = datasetState;
@@ -87,7 +117,7 @@ export default function SchemaMappingPage() {
         {mappingError && (
           <div className="flex items-center gap-2 px-4 py-2.5 bg-red-500/10 border border-red-500/20 rounded-lg">
             <AlertCircle className="w-3.5 h-3.5 text-red-400" />
-            <span className="text-xs text-red-400">{mappingError}</span>
+            <span className="text-xs text-red-400">{typeof mappingError === 'string' ? mappingError : JSON.stringify(mappingError)}</span>
           </div>
         )}
 
@@ -119,24 +149,35 @@ export default function SchemaMappingPage() {
                 <tr>
                   <th className="px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-gray-500">Rule Field Target</th>
                   <th className="px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-gray-500">Dataset Candidate</th>
+                  <th className="px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-gray-500">Matching Tier</th>
                   <th className="px-6 py-3 text-[10px] font-semibold uppercase tracking-widest text-gray-500">Confidence</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.03]">
-                {mappings.map((m, i) => (
-                  <tr key={i} className="hover:bg-white/[0.03] transition-colors">
-                    <td className="px-6 py-4 text-xs font-semibold text-indigo-300">{m.rule_field}</td>
-                    <td className="px-6 py-4 text-xs text-gray-400 font-mono">{m.mapped_column}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border
-                        ${m.confidence > 0.8
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                          : "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"}`}>
-                        {(m.confidence * 100).toFixed(0)}% match
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {mappings.map((m, i) => {
+                  const tier = getTierBadge(m.match_type);
+                  return (
+                    <tr key={i} className="hover:bg-white/[0.03] transition-colors">
+                      <td className="px-6 py-4 text-xs font-semibold text-indigo-300">{m.rule_field}</td>
+                      <td className="px-6 py-4 text-xs text-gray-400 font-mono">{m.mapped_column || "—"}</td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border ${tier.style}`}>
+                          {tier.label}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border
+                          ${m.confidence > 0.8
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                            : m.confidence >= 0.25
+                            ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
+                            : "bg-red-500/10 text-red-400 border-red-500/20"}`}>
+                          {(m.confidence * 100).toFixed(0)}% match
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -13,6 +13,6 @@ class Rule(Base):
     entity        = Column(String, nullable=True)
     field         = Column(String, nullable=True)
     operator      = Column(String, nullable=True)
-    value         = Column(Float,  nullable=True)
+    value         = Column(String, nullable=True)   # String storage supports both numeric (e.g. "10000") and categorical (e.g. "FAILED")
     action        = Column(String, nullable=True)
     created_at    = Column(DateTime(timezone=True), server_default=func.now())

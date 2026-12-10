@@ -6,9 +6,14 @@ class ExtractedRule(BaseModel):
     entity:   str | None = None
     field:    str | None = None
     operator: str | None = None
-    value:    float | None = None
+    value:    str | float | int | bool | list | None = None
     action:   str | None = None
     source_clause: str
+    condition_field: str | None = None
+    condition_operator: str | None = None
+    condition_value: str | float | int | bool | list | None = None
+    rule_type: str | None = None
+    currency: str | None = None
 
 class RuleResponse(ExtractedRule):
     """Rule as stored in DB — includes DB-assigned fields."""

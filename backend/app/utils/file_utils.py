@@ -28,10 +28,10 @@ def detect_file_type(file_input: Union[str, UploadFile]) -> str:
     Raises:
         ValueError: If the file type is entirely unsupported or filename is missing.
     """
-    if isinstance(file_input, UploadFile):
+    if hasattr(file_input, "filename") and file_input.filename:
         filename = file_input.filename
     else:
-        filename = file_input
+        filename = str(file_input)
         
     if not filename:
         raise ValueError("Provided file input has no filename.")

@@ -1,17 +1,21 @@
 """
 dataset_routes.py
 -----------------
-REST API endpoints for uploading and ingesting structured datasets.
+REST API endpoints for uploading, ingesting, and retrieving structured datasets.
 """
 
+from pathlib import Path
 from typing import Any, Dict, List
 
+import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.services.dataset_ingestion_service import ingest_dataset
+from app.services.dataset_standardizer import standardize_dataset
+from app.services.dataset_metadata import extract_metadata
 
 router = APIRouter()
 
@@ -29,6 +33,17 @@ class DatasetIngestionResponse(BaseModel):
     columns: List[str]
     rows: List[Dict[str, Any]]
     metadata: MetadataResponse
+
+
+class DemoDatasetResponse(BaseModel):
+    dataset_id: str
+    file_name: str
+    file_size: int
+    columns: List[str]
+    rows: List[Dict[str, Any]]
+    total_rows: int
+    metadata: MetadataResponse
+    raw_csv: str
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -63,4 +78,31 @@ async def upload_dataset(
         columns=result["columns"],
         rows=result["rows"],
         metadata=result["metadata"],
+    )
+
+
+@router.get("/demo", response_model=DemoDatasetResponse)
+def get_demo_dataset():
+    """
+    Returns the standardized demo dataset (demo_transactions.csv)
+    including column definitions, row data, metadata, and raw CSV.
+    """
+    repo_root = Path(__file__).resolve().parents[4]
+    demo_csv = repo_root / "uploads" / "demo_transactions.csv"
+    if not demo_csv.exists():
+        raise HTTPException(status_code=404, detail="Demo dataset not found")
+
+    df = pd.read_csv(demo_csv)
+    standardized = standardize_dataset(df)
+    metadata = extract_metadata(df)
+
+    return DemoDatasetResponse(
+        dataset_id=standardized["dataset_id"],
+        file_name="demo_transactions.csv",
+        file_size=demo_csv.stat().st_size,
+        columns=standardized["columns"],
+        rows=standardized["rows"],
+        total_rows=len(standardized["rows"]),
+        metadata=MetadataResponse(**metadata),
+        raw_csv=demo_csv.read_text(encoding="utf-8"),
     )
